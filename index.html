@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 9 Eponyms — Digital Quiz</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.6; color: #1f2937; background: #f3f4f6; }
+  header { background: #0f766e; color: #fff; padding: 20px 16px; }
+  header h1 { margin: 0 0 4px; font-size: 1.5rem; line-height: 1.3; }
+  header p { margin: 0; opacity: .92; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 12px 120px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 18px; margin-bottom: 16px; }
+  .note { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+  .note.warn { background: #fef2f2; border-color: #fca5a5; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type="text"], textarea { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; }
+  textarea { min-height: 110px; resize: vertical; }
+  button { font-size: 1rem; }
+  .btn { display: inline-block; background: #0f766e; color: #fff; border: none; border-radius: 10px; padding: 14px 22px; min-height: 48px; cursor: pointer; font-weight: 700; }
+  .btn:hover { background: #0d6b64; }
+  .btn-secondary { background: #fff; color: #0f766e; border: 2px solid #0f766e; }
+  .btn-danger { background: #b91c1c; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .error { color: #b91c1c; font-weight: 600; }
+  .mode-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .mode-btn { flex: 1 1 180px; border: 2px solid #0f766e; background: #fff; color: #0f766e; border-radius: 12px; padding: 14px 12px; min-height: 56px; cursor: pointer; font-weight: 700; text-align: center; }
+  .mode-btn small { display: block; font-weight: 400; font-size: .85rem; margin-top: 2px; }
+  .mode-btn.active { background: #0f766e; color: #fff; }
+  .code-big { font-size: 3rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: #0f766e; margin: 8px 0; }
+  .status-pill { display: inline-block; font-weight: 700; border-radius: 999px; padding: 4px 12px; background: #e0f2fe; color: #075985; }
+  .status-pill.live { background: #dcfce7; color: #166534; }
+  .status-pill.ended { background: #fee2e2; color: #991b1b; }
+  .stat-grid { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .stat { flex: 1 1 120px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 1.6rem; color: #0f766e; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
+  th { background: #f9fafb; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; position: sticky; top: 64px; background: #f3f4f6; padding: 10px 0; z-index: 5; }
+  .tab { border: 2px solid #0f766e; background: #fff; color: #0f766e; border-radius: 999px; padding: 10px 14px; min-height: 44px; cursor: pointer; font-weight: 600; }
+  .tab.active { background: #0f766e; color: #fff; }
+  .tab .count { font-weight: 400; opacity: .85; }
+  /* Sticky timer / progress top bar (visible while answering) */
+  #topbar { position: sticky; top: 0; z-index: 30; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .topbar-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 10px 14px; font-size: 1rem; }
+  .topbar-item strong { color: #0f766e; font-size: 1.1rem; }
+  .topbar-progress { height: 8px; background: #e5e7eb; }
+  #topbar-fill { height: 100%; background: #0f766e; width: 0%; transition: width .3s; }
+  /* Collapsible passage (only the passage text collapses; questions stay visible) */
+  .passage-toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: #f9fafb; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 12px 14px; min-height: 52px; cursor: pointer; font-size: 1.05rem; font-weight: 700; color: #0f766e; text-align: left; }
+  .passage-toggle:hover { border-color: #0f766e; }
+  .passage-toggle .toggle-label { font-size: .9rem; font-weight: 700; white-space: nowrap; background: #0f766e; color: #fff; border-radius: 999px; padding: 5px 12px; }
+  .passage-meta { margin: 10px 0 0; }
+  .passage-text.collapsed { display: none; }
+  /* Teacher dashboard tables: scroll inside the card on narrow screens instead of overflowing the page */
+  #leaderboard, #accuracy { overflow-x: auto; }
+  #leaderboard table, #accuracy table { min-width: 480px; }
+  .passage-text { background: #f9fafb; border-left: 4px solid #0f766e; padding: 14px; border-radius: 0 8px 8px 0; }
+  .question { border-top: 1px solid #e5e7eb; padding: 18px 0; }
+  .question h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .badge { display: inline-block; font-size: .8rem; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; background: #e0f2fe; color: #075985; }
+  .badge.written { background: #fef3c7; color: #92400e; }
+  .opt { display: block; padding: 12px 14px; margin: 8px 0; border: 1.5px solid #d1d5db; border-radius: 10px; cursor: pointer; min-height: 48px; }
+  .opt:hover { border-color: #0f766e; }
+  .opt input { margin-right: 10px; transform: scale(1.2); }
+  .opt:has(input:checked) { border-color: #0f766e; background: #f0fdfa; }
+  .feedback { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 8px; }
+  .feedback.show { display: block; }
+  .feedback.correct { background: #ecfdf5; border: 1px solid #6ee7b7; }
+  .feedback.wrong { background: #fef2f2; border: 1px solid #fca5a5; }
+  .feedback.written { background: #fffbeb; border: 1px solid #fcd34d; }
+  .progress-wrap { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .progress-bar { height: 12px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: #0f766e; width: 0%; }
+  .submit-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e5e7eb; padding: 12px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; z-index: 10; }
+  .submit-bar span { font-weight: 600; }
+  #results { display: none; }
+  #results.show { display: block; }
+  .score { font-size: 2rem; font-weight: 800; color: #0f766e; }
+  .hidden { display: none !important; }
+  .student-line { color: #374151; }
+  .auth-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .history-item { width: 100%; text-align: left; background: #fff; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 12px 14px; margin: 8px 0; cursor: pointer; font-size: 1rem; }
+  .history-item:hover { border-color: #0f766e; }
+  .history-item b { color: #0f766e; }
+  .teacher-history-item { width: 100%; text-align: left; background: #fff; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 12px 14px; margin: 8px 0; cursor: pointer; font-size: 1rem; }
+  .teacher-history-item:hover { border-color: #0f766e; }
+  .teacher-history-item b { color: #0f766e; }
+  #th-detail-leaderboard, #th-detail-accuracy { overflow-x: auto; }
+  #th-detail-leaderboard table, #th-detail-accuracy table { min-width: 480px; }
+  .reset-btn { background: #fff; color: #b91c1c; border: 1.5px solid #b91c1c; border-radius: 8px; padding: 6px 10px; min-height: 36px; cursor: pointer; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+  .reset-btn:hover { background: #fef2f2; }
+  .reset-btn:disabled { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.25rem; }
+    main { padding: 12px 10px 140px; }
+    .card { padding: 16px 14px; }
+    .code-big { font-size: 2.2rem; letter-spacing: .2em; }
+    .tabs { top: 84px; }
+    .tab { padding: 8px 10px; font-size: .92rem; min-height: 44px; }
+    .topbar-row { gap: 10px; padding: 8px 12px; font-size: .95rem; }
+    .topbar-item strong { font-size: 1.05rem; }
+    .passage-toggle { padding: 12px; font-size: 1rem; min-height: 52px; }
+    .passage-toggle .toggle-label { padding: 5px 10px; }
+    .question h3 { font-size: 1rem; }
+    .opt { padding: 12px; }
+    .submit-bar { padding: 10px; }
+    table { font-size: .85rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lesson 9 Eponyms — Digital Quiz</h1>
+  <p>Lesson 9 The Story behind Eponyms · 龍騰 Book II · 綜合測驗 · Integrated Cloze Tests ＋ 閱讀測驗 · 80 題（84 個作答項目）</p>
+</header>
+<main>
+  <div id="loading" class="card">正在載入題目（quiz.json）…</div>
+  <div id="load-error" class="card hidden"><p class="error">無法載入 quiz.json。請用 GitHub Pages 開啟本頁，或以本機靜態伺服器開啟，不要直接用 file:// 開啟。</p></div>
+
+  <!-- Start screen -->
+  <section id="start-screen" class="hidden">
+    <div id="fb-config-warning" class="note warn hidden">⚠️ 尚未填入 Firebase 設定，教室模式（老師／學生）暫時無法使用；個人練習不受影響。請老師到 Firebase Console → 專案設定 → 你的應用程式，複製網頁應用程式設定填入本頁的 FIREBASE_CONFIG。</div>
+    <div class="note">📝 請先選擇一種方式：個人練習不會把分數傳給老師；教室模式用 Firebase 即時同步，老師可以即時看到全班的作答與分數。</div>
+    <div class="card" id="auth-card">
+      <h2 style="margin-top:0">Google 登入</h2>
+      <p>老師和學生都要用 Google 登入才能用教室模式；登入後學生的每次作答都會存到「我的歷史成績」，可以回看錯題。個人練習不用登入，但登入後也會存歷史成績。</p>
+      <div class="auth-row">
+        <button class="btn" id="google-login-btn" type="button">使用 Google 登入</button>
+        <button class="btn btn-secondary hidden" id="google-logout-btn" type="button">登出</button>
+        <button class="btn btn-secondary hidden" id="history-btn" type="button">我的歷史成績</button>
+        <button class="btn btn-secondary hidden" id="teacher-history-btn" type="button">老師歷史成績</button>
+      </div>
+      <p id="auth-status">尚未登入。</p>
+      <p id="auth-error" class="error hidden"></p>
+    </div>
+    <div class="card hidden" id="teacher-resume-card">
+      <h2 style="margin-top:0">目前進行中的教室</h2>
+      <p id="teacher-resume-text"></p>
+      <p><button class="btn" id="teacher-resume-btn" type="button">回到目前教室</button></p>
+      <p class="note">這個教室還在進行中，學生可以繼續作答；回到首頁不會結束教室。</p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">開始測驗</h2>
+      <p>共 80 題，分為 8 篇文章：克漏字測驗 Q1–60（6 篇），閱讀測驗 Q61–70〈Words of the Year 2026〉、Q72–81〈When a Brand Becomes a Word〉。注意：第 71 題不存在（原講義標題誤寫）。</p>
+      <p>全部 84 題自動計分：選擇題 76 題、填空題 8 題，總分 100 分。</p>
+
+      <div class="mode-row" role="group" aria-label="測驗方式">
+        <button type="button" class="mode-btn active" id="mode-solo-btn">自己練習<small>個人作答，不連線；登入後存歷史成績</small></button>
+        <button type="button" class="mode-btn" id="mode-teacher-btn">我是老師<small>需 Google 登入老師帳號</small></button>
+        <button type="button" class="mode-btn" id="mode-student-btn">我是學生<small>需 Google 登入，輸入教室代碼加入</small></button>
+      </div>
+
+      <label for="student-name">姓名 *（必填）</label>
+      <input type="text" id="student-name" placeholder="請輸入姓名" autocomplete="name">
+      <label for="student-class">班級（選填）</label>
+      <input type="text" id="student-class" placeholder="例如：2-3">
+      <label for="student-seat">座號（選填）</label>
+      <input type="text" id="student-seat" placeholder="例如：15">
+
+      <div id="student-code-row" class="hidden">
+        <label for="room-code-input">教室代碼 *（6 位數字，老師會寫在黑板上）</label>
+        <input type="text" id="room-code-input" placeholder="例如：123456" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+
+      <p id="name-error" class="error hidden">請先輸入姓名。</p>
+      <p id="code-error" class="error hidden"></p>
+      <p id="fb-error" class="error hidden"></p>
+
+      <p id="solo-actions"><button class="btn" id="start-btn" type="button">開始作答</button></p>
+      <p id="teacher-actions" class="hidden"><button class="btn" id="create-room-btn" type="button">建立教室</button></p>
+      <p id="student-actions" class="hidden"><button class="btn" id="join-room-btn" type="button">加入教室</button></p>
+    </div>
+  </section>
+
+  <!-- Teacher screen -->
+  <section id="teacher-screen" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">老師教室</h2>
+      <p>請把下面的代碼寫在黑板上，學生輸入代碼即可加入。</p>
+      <div class="code-big" id="teacher-code">------</div>
+      <p>狀態：<span class="status-pill" id="teacher-status">大廳等候中</span></p>
+      <p>
+        <button class="btn" id="room-start-btn" type="button">開始測驗</button>
+        <button class="btn btn-secondary" id="room-pause-btn" type="button">暫停</button>
+        <button class="btn btn-secondary" id="room-resume-btn" type="button">重新開放</button>
+        <button class="btn btn-danger" id="room-end-btn" type="button">結束測驗</button>
+      </p>
+      <p><button class="btn btn-secondary" id="teacher-back-btn" type="button">回到首頁（教室繼續進行）</button></p>
+      <p id="teacher-error" class="error hidden"></p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">即時儀表板</h2>
+      <p>
+        <button class="btn" id="export-csv-btn" type="button">匯出成績 CSV</button>
+      </p>
+      <p>CSV 每一位學生一行：姓名、班級、座號、Email、總成績（滿分 100 分）、答對題數（滿分 84 題）、克漏字、閱讀、完成時間，再加上每題 Q1–Q70、Q72–Q81 的對錯（沒有 Q71）（1＝答對、0＝答錯或未作答）。下載後可用 Excel 開啟。</p>
+      <div class="stat-grid">
+        <div class="stat"><b id="stat-joined">0</b>已加入</div>
+        <div class="stat"><b id="stat-finished">0</b>已交卷</div>
+        <div class="stat"><b id="stat-avg">—</b>平均分（已交卷）</div>
+      </div>
+      <h3>排行榜</h3>
+      <div id="leaderboard"><p>尚無學生加入。</p></div>
+      <h3>每題答對率</h3>
+      <div id="accuracy"><p>尚無作答資料。</p></div>
+    </div>
+  </section>
+
+  <!-- History screen -->
+  <section id="history-screen" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">我的歷史成績</h2>
+      <p>登入後每次交卷（個人練習或教室測驗）都會存一筆紀錄。點一下可以回看整份作答，開啟「只看錯題」可以只看錯的題目和詳解。</p>
+      <p><button class="btn btn-secondary" id="history-back-btn" type="button">回到首頁</button></p>
+      <p id="history-error" class="error hidden"></p>
+      <div id="history-list"><p>載入中…</p></div>
+    </div>
+    <div class="card hidden" id="history-detail-card">
+      <h2 style="margin-top:0" id="history-detail-title">作答回顧</h2>
+      <p id="history-detail-meta"></p>
+      <p>
+        <button class="btn btn-secondary" id="history-wrong-filter-btn" type="button">只看錯題：關</button>
+        <button class="btn btn-secondary" id="history-detail-back-btn" type="button">回歷史清單</button>
+      </p>
+      <div id="history-detail"></div>
+    </div>
+  </section>
+
+  <!-- Teacher history screen -->
+  <section id="teacher-history-screen" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">老師歷史成績</h2>
+      <p>列出你開過的所有教室（最新在前）。點一下可以回看該次測驗的成績、排行榜和每題答對率，也可以再匯出 CSV。已結束的教室也可以回看。</p>
+      <p><button class="btn btn-secondary" id="teacher-history-back-btn" type="button">回到首頁</button></p>
+      <p id="teacher-history-error" class="error hidden"></p>
+      <p id="teacher-history-note" class="hidden"></p>
+      <div id="teacher-history-list"><p>載入中…</p></div>
+    </div>
+    <div class="card hidden" id="teacher-history-detail-card">
+      <h2 style="margin-top:0" id="th-detail-title">教室成績</h2>
+      <p id="th-detail-meta"></p>
+      <p>
+        <button class="btn" id="th-export-csv-btn" type="button">匯出成績 CSV</button>
+        <button class="btn btn-secondary" id="th-detail-back-btn" type="button">回歷史清單</button>
+      </p>
+      <div class="stat-grid">
+        <div class="stat"><b id="th-stat-joined">0</b>已加入</div>
+        <div class="stat"><b id="th-stat-finished">0</b>已交卷</div>
+        <div class="stat"><b id="th-stat-avg">—</b>平均分（已交卷）</div>
+      </div>
+      <h3>排行榜</h3>
+      <div id="th-detail-leaderboard"><p>尚無學生加入。</p></div>
+      <h3>每題答對率</h3>
+      <div id="th-detail-accuracy"><p>尚無作答資料。</p></div>
+    </div>
+  </section>
+
+  <!-- Quiz screen -->
+  <section id="quiz-screen" class="hidden">
+    <div id="topbar">
+      <div class="topbar-row">
+        <span class="topbar-item">用時 <strong id="timer-text">00:00</strong></span>
+        <span class="topbar-item">已答 <strong id="topbar-count">0 / 84</strong></span>
+        <span class="topbar-item" id="topbar-pct">0%</span>
+      </div>
+      <div class="topbar-progress"><div id="topbar-fill"></div></div>
+    </div>
+    <div id="lobby-card" class="card hidden">
+      <h2 style="margin-top:0" id="lobby-title">已加入教室，請稍候</h2>
+      <p id="lobby-text">老師還沒開始測驗，這個頁面會自動更新，請不要關掉。</p>
+      <p>教室代碼：<strong id="lobby-code"></strong></p>
+    </div>
+    <div id="quiz-body">
+      <div class="progress-wrap">
+        <div class="student-line" id="student-line"></div>
+        <div><span id="progress-text">已作答 0 / 84 題</span> · <span id="score-hint">自動計分 84 題（選擇題 76 ＋ 填空題 8），總分 100 分</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+
+      <div id="submitted-banner" class="note hidden">
+        <strong>你已經繳交過這次測驗，不能重複繳交。</strong>
+        <span id="submitted-banner-text"></span>
+        <p style="margin:8px 0 0"><button class="btn btn-secondary" id="submitted-history-btn" type="button">查看我的歷史成績</button></p>
+      </div>
+
+      <div id="results" class="card">
+        <h2 style="margin-top:0">成績</h2>
+        <div class="score" id="score-line"></div>
+        <p id="score-detail"></p>
+        <p id="score-breakdown"></p>
+        <p><button class="btn btn-secondary" id="retry-btn" type="button">重新作答</button></p>
+      </div>
+
+      <nav class="tabs" id="tabs" aria-label="文章"></nav>
+      <div id="passages"></div>
+
+      <div class="card hidden" id="submit-confirm">
+        <h2 style="margin-top:0">確定要交卷嗎？</h2>
+        <p id="submit-confirm-text"></p>
+        <p>
+          <button class="btn" id="submit-confirm-yes" type="button">確定交卷</button>
+          <button class="btn btn-secondary" id="submit-confirm-no" type="button">繼續作答</button>
+        </p>
+      </div>
+
+      <div class="card">
+        <p>作答完成後，請按下方「交卷」查看分數與詳解。</p>
+        <button class="btn" id="submit-btn" type="button">交卷 / Submit all</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="submit-bar hidden" id="submit-bar">
+  <span id="bar-progress">已作答 0 / 84 題</span>
+  <button class="btn" id="submit-btn-2" type="button">交卷</button>
+</div>
+
+<script>
+(function () {
+  // ---------------------------------------------------------------------------
+  // Firebase 設定（Firebase Console → 專案設定 → 你的應用程式 → 網頁應用程式）
+  // 專案：Lesson 9 Eponyms Digital Quiz（免費 Spark 方案）
+  // 注意：此處的 apiKey 等值是 Firebase 網頁應用程式的公開識別設定，不是帳號
+  // 密碼；Firestore 的存取仍由安全性規則控制。請填入正確值後再使用教室模式。
+  // ---------------------------------------------------------------------------
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyA8UwMOBJ0Auk1aMgc48YoSZzbx_QjkE5Q",
+    authDomain: "lesson-8-ban-doh-digital-quiz.firebaseapp.com",
+    projectId: "lesson-8-ban-doh-digital-quiz",
+    storageBucket: "lesson-8-ban-doh-digital-quiz.firebasestorage.app",
+    messagingSenderId: "445498524782",
+    appId: "1:445498524782:web:714a8273d741e6a3a7927f",
+    measurementId: "G-R9ML0TMW90"
+  };
+  var FIREBASE_CONFIGURED = Object.keys(FIREBASE_CONFIG).every(function (k) {
+    return FIREBASE_CONFIG[k] && FIREBASE_CONFIG[k].indexOf('PASTE_FROM_FIREBASE_CONSOLE') !== 0;
+  });
+
+  var data = null;
+  var answers = {};   // id -> string (MC letter, fill-in text, written text)
+  var submitted = false;
+  var currentPassage = 0;
+  var mode = 'solo'; // 'solo' | 'teacher' | 'student'
+  var db = null;
+  var auth = null;
+  var currentUser = null; // firebase User or null
+  var TEACHER_EMAIL = 'juno@cmsh.cyc.edu.tw';
+  var historyAttempts = [];
+  var historyWrongOnly = false;
+  var historyCurrent = null;
+  var roomCode = '';
+  var participantId = '';
+  var roomStatus = '';
+  var participantsCache = [];
+  var answersCache = [];
+  var unsubs = [];
+  var attemptStartMs = null; // when the current attempt started (ms since epoch)
+  var timerId = null;
+  var passageCollapsed = {}; // passage id -> true/false (user choice kept across tab switches)
+  var submitting = false; // true while a submit is in flight (blocks double-click / rapid double-submit)
+  var alreadySubmitted = false; // student already submitted this room (one submission per quiz)
+  var endedAutoSubmit = false; // true only while the room-end auto-submit is running
+  var thRoomCode = ''; // room code currently shown in the teacher history detail view
+  var joiningRoom = false; // join in-flight guard: ignore a second join click while one is in progress
+  var TEACHER_ROOM_KEY = 'l9-teacher-room'; // localStorage: the teacher's current (not ended) room
+  var thParticipants = [];
+  var thAnswers = [];
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function norm(s) {
+    // Fill-in answers: ignore case, whitespace and punctuation, so
+    // "Dictionary.com" matches "dictionary com" and plain numbers match.
+    return String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
+  }
+  function labelFor(q) {
+    return q.part ? q.number + '(' + q.part + ')' : String(q.number);
+  }
+  function typeLabel(q) {
+    if (q.answer_type === 'multiple-choice') return '選擇題';
+    if (q.answer_type === 'fill-in') return '填空題';
+    return '寫作題';
+  }
+  function showEl(id, show) {
+    document.getElementById(id).classList.toggle('hidden', !show);
+  }
+  function setFbError(msg) {
+    var el = document.getElementById('fb-error');
+    if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function stopListeners() {
+    unsubs.forEach(function (u) { try { u(); } catch (e) {} });
+    unsubs = [];
+  }
+
+  // --- Firebase -------------------------------------------------------------
+  function initFirebase() {
+    if (db) return true;
+    if (!FIREBASE_CONFIGURED) {
+      setFbError('尚未填入 Firebase 設定，教室模式無法使用。請老師到 Firebase Console → 專案設定 → 你的應用程式，複製網頁應用程式設定填入本頁的 FIREBASE_CONFIG。');
+      return false;
+    }
+    if (typeof firebase === 'undefined' || !firebase.firestore) {
+      setFbError('無法載入 Firebase，請檢查網路連線後再試一次。');
+      return false;
+    }
+    try {
+      if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.firestore();
+      if (firebase.auth) {
+        auth = firebase.auth();
+        auth.onAuthStateChanged(function (user) {
+          currentUser = user || null;
+          updateAuthUI();
+        });
+      }
+      return true;
+    } catch (e) {
+      setFbError('Firebase 初始化失敗：' + e.message);
+      return false;
+    }
+  }
+  function isTeacher(user) { return !!(user && user.email && user.email.toLowerCase() === TEACHER_EMAIL); }
+  function updateAuthUI() {
+    var status = document.getElementById('auth-status');
+    var loginBtn = document.getElementById('google-login-btn');
+    var logoutBtn = document.getElementById('google-logout-btn');
+    var historyBtn = document.getElementById('history-btn');
+    var teacherHistoryBtn = document.getElementById('teacher-history-btn');
+    if (currentUser) {
+      status.textContent = '已登入：' + (currentUser.displayName || currentUser.email) + '（' + currentUser.email + '）'
+        + (isTeacher(currentUser) ? ' · 老師帳號' : ' · 學生帳號');
+      loginBtn.classList.add('hidden');
+      logoutBtn.classList.remove('hidden');
+      historyBtn.classList.remove('hidden');
+      if (isTeacher(currentUser)) { teacherHistoryBtn.classList.remove('hidden'); refreshTeacherResumeCard(); }
+      else teacherHistoryBtn.classList.add('hidden');
+      var nameInput = document.getElementById('student-name');
+      if (nameInput && !nameInput.value && currentUser.displayName) nameInput.value = currentUser.displayName;
+    } else {
+      status.textContent = '尚未登入。';
+      loginBtn.classList.remove('hidden');
+      logoutBtn.classList.add('hidden');
+      historyBtn.classList.add('hidden');
+      teacherHistoryBtn.classList.add('hidden');
+    }
+  }
+  function googleLogin() {
+    if (!initFirebase()) return Promise.resolve(null);
+    if (!auth || !firebase.auth || !firebase.auth.GoogleAuthProvider) {
+      setFbError('無法載入 Google 登入，請檢查網路連線後再試一次。');
+      return Promise.resolve(null);
+    }
+    var provider = new firebase.auth.GoogleAuthProvider();
+    return auth.signInWithPopup(provider).then(function (result) {
+      currentUser = result.user || null;
+      updateAuthUI();
+      var err = document.getElementById('auth-error');
+      err.classList.add('hidden'); err.textContent = '';
+      return currentUser;
+    }).catch(function (e) {
+      var err = document.getElementById('auth-error');
+      err.textContent = 'Google 登入失敗：' + e.message;
+      err.classList.remove('hidden');
+      return null;
+    });
+  }
+  function googleLogout() {
+    if (auth) auth.signOut().catch(function () {});
+    currentUser = null;
+    updateAuthUI();
+  }
+  function requireLoginFor(role) {
+    // role: 'teacher' | 'student'
+    if (!currentUser) {
+      setFbError('請先用 Google 登入，再使用' + (role === 'teacher' ? '老師' : '學生') + '模式。');
+      googleLogin();
+      return false;
+    }
+    if (role === 'teacher' && !isTeacher(currentUser)) {
+      setFbError('只有老師帳號（' + TEACHER_EMAIL + '）可以使用老師模式。你目前登入的是 ' + currentUser.email + '。');
+      return false;
+    }
+    setFbError('');
+    return true;
+  }
+  function roomRef(code) { return db.collection('rooms').doc(code); }
+  function genCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+  // Participant doc id is the student's Google uid (deterministic per
+  // student per room). A second join is an idempotent set() on the same doc,
+  // so it can never create a second participant row for the same student.
+  // (Previously a random 'p-...' id was generated, and two rapid joins could
+  // both miss each other in the uid query and create two docs: one later
+  // finished, the other stuck as 作答中 — the duplicate rows Jade saw.)
+  function participantDocId() { return currentUser ? currentUser.uid : ''; }
+  function gradedScore() {
+    return data.questions.filter(function (q) { return q.answer_type !== 'written' && isCorrect(q); }).length;
+  }
+  // Total score is scaled to 100: to100(correct, total) = round(correct/total*100).
+  // Raw counts (e.g. 42/84) are still stored in Firestore and shown next to the
+  // scaled score, so the scaling is display-only and grading is unchanged.
+  function to100(correct, total) {
+    total = total || 84;
+    return total ? Math.round(correct * 100 / total) : 0;
+  }
+  function avgTo100(avgRaw, total) {
+    total = total || 84;
+    return total ? (avgRaw * 100 / total).toFixed(1) : '—';
+  }
+  function updateParticipantDoc(extra) {
+    if (mode !== 'student' || !db || !roomCode || !participantId) return;
+    var patch = Object.assign({
+      answeredCount: answeredCount(),
+      score: gradedScore(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, extra || {});
+    roomRef(roomCode).collection('participants').doc(participantId).set(patch, { merge: true }).catch(function (e) {
+      setFbError('同步分數失敗：' + e.message);
+    });
+  }
+  function saveAnswer(q) {
+    if (mode !== 'student' || !db || !roomCode || !participantId || roomStatus !== 'live') return;
+    var ok = isCorrect(q);
+    var doc = {
+      participantId: participantId,
+      questionId: q.id,
+      number: q.number,
+      part: q.part || null,
+      answer: answers[q.id] || '',
+      correct: ok,
+      score: ok === null ? null : (ok ? 1 : 0),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    roomRef(roomCode).collection('answers').doc(participantId + '_' + q.id).set(doc).then(function () {
+      updateParticipantDoc();
+    }).catch(function (e) {
+      setFbError('同步作答失敗：' + e.message);
+    });
+  }
+
+  // --- Participant dedup (defence in depth) --------------------------------
+  // Rooms created before this fix may already contain two participant docs
+  // for one student (same Google uid). Everywhere the teacher sees students
+  // (live dashboard, history detail, CSV) we collapse duplicates to one row.
+  function participantKey(p) {
+    if (p.uid) return 'uid:' + p.uid;
+    if (p.email) return 'email:' + String(p.email).toLowerCase();
+    return 'name:' + (p.name || '') + '|' + (p.classLabel || '') + '|' + (p.seat || '');
+  }
+  function participantUpdatedMs(p) {
+    var d = tsToDate(p.updatedAt) || tsToDate(p.finishedAt) || tsToDate(p.joinedAt);
+    return d ? d.getTime() : 0;
+  }
+  // One row per student. The finished record wins; otherwise the one with
+  // the highest answeredCount/score, then the latest update. The winner
+  // keeps _aliasIds (all duplicate doc ids) so answers / reset can find
+  // every doc belonging to that student.
+  function dedupeParticipants(list) {
+    var byKey = {};
+    var order = [];
+    list.forEach(function (p) {
+      var k = participantKey(p);
+      if (!byKey[k]) { byKey[k] = { winner: p, ids: [p.id] }; order.push(k); return; }
+      byKey[k].ids.push(p.id);
+      var w = byKey[k].winner;
+      var better = ((p.finished ? 1 : 0) - (w.finished ? 1 : 0))
+        || ((p.answeredCount || 0) - (w.answeredCount || 0))
+        || ((p.score || 0) - (w.score || 0))
+        || (participantUpdatedMs(p) - participantUpdatedMs(w));
+      if (better > 0) byKey[k].winner = p;
+    });
+    return order.map(function (k) {
+      var w = Object.assign({}, byKey[k].winner);
+      w._aliasIds = byKey[k].ids.slice();
+      w._dupCount = byKey[k].ids.length;
+      return w;
+    });
+  }
+  function participantMatches(p, participantId) {
+    if (p.id === participantId) return true;
+    return !!(p._aliasIds && p._aliasIds.indexOf(participantId) !== -1);
+  }
+  // Collapse answers to one per (student, question): prefer the answer
+  // stored under the winning participant doc, so a duplicate doc can never
+  // double-count a question in accuracy / scores / CSV.
+  function dedupeAnswers(ansList, dedupedParts) {
+    var winnerIdByKey = {};
+    var idToKey = {};
+    dedupedParts.forEach(function (p) {
+      var k = participantKey(p);
+      winnerIdByKey[k] = p.id;
+      (p._aliasIds || [p.id]).forEach(function (id) { idToKey[id] = k; });
+    });
+    var seen = {};
+    var out = [];
+    ansList.forEach(function (a) {
+      var k = idToKey[a.participantId];
+      if (!k) { out.push(a); return; } // answer for an unknown participant: keep as-is
+      var gk = k + '|' + a.questionId;
+      if (!(gk in seen)) { seen[gk] = out.length; out.push(a); return; }
+      if (a.participantId === winnerIdByKey[k] && out[seen[gk]].participantId !== winnerIdByKey[k]) {
+        out[seen[gk]] = a;
+      }
+    });
+    return out;
+  }
+
+  // --- Teacher room resume (Bug 2) ------------------------------------------
+  function rememberTeacherRoom(code) {
+    try {
+      localStorage.setItem(TEACHER_ROOM_KEY, JSON.stringify({
+        code: code,
+        teacherUid: currentUser ? currentUser.uid : '',
+        teacherEmail: currentUser ? (currentUser.email || '') : '',
+        savedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function forgetTeacherRoom() {
+    try { localStorage.removeItem(TEACHER_ROOM_KEY); } catch (e) {}
+  }
+  function getRememberedTeacherRoom() {
+    try {
+      var raw = localStorage.getItem(TEACHER_ROOM_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  // Show the "回到目前教室" card on the start screen, but only after
+  // confirming in Firestore that the remembered room still exists and is
+  // not ended. Clears the remembered room if it is gone / ended.
+  function refreshTeacherResumeCard() {
+    var card = document.getElementById('teacher-resume-card');
+    if (!card) return;
+    if (!isTeacher(currentUser)) { card.classList.add('hidden'); return; }
+    var rem = getRememberedTeacherRoom();
+    if (!rem || !rem.code) { card.classList.add('hidden'); return; }
+    if (!db) { card.classList.add('hidden'); return; }
+    db.collection('rooms').doc(rem.code).get().then(function (snap) {
+      if (!snap.exists || (snap.data().status || 'lobby') === 'ended') {
+        forgetTeacherRoom();
+        card.classList.add('hidden');
+        return;
+      }
+      document.getElementById('teacher-resume-text').textContent =
+        '教室代碼：' + rem.code + ' · 狀態：' + statusLabel(snap.data().status || 'lobby');
+      document.getElementById('teacher-resume-btn').textContent =
+        '回到目前教室（代碼 ' + rem.code + '）';
+      card.classList.remove('hidden');
+    }).catch(function () { card.classList.add('hidden'); });
+  }
+  // Reopen the live teacher dashboard for a room code: re-attach the
+  // participants / answers / room listeners (listenDashboard) so the
+  // dashboard is live again, not a stale snapshot.
+  function reopenTeacherRoom(code) {
+    if (!isTeacher(currentUser) || !db || !code) return;
+    rememberTeacherRoom(code); // also remember rooms reopened from history, not only freshly created ones
+    mode = 'teacher';
+    roomCode = code;
+    stopListeners();
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('teacher-history-screen').classList.add('hidden');
+    document.getElementById('teacher-history-detail-card').classList.add('hidden');
+    document.getElementById('teacher-screen').classList.remove('hidden');
+    document.getElementById('teacher-code').textContent = code;
+    listenDashboard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // --- Student history (users/{uid}/attempts/{attemptId}) -------------------
+  // Firestore rules must also allow this path (see README.md):
+  //   match /users/{uid}/attempts/{attemptId} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+  function attemptScores() {
+    var graded = data.questions.filter(function (q) { return q.answer_type !== 'written'; });
+    var correct = graded.filter(function (q) { return isCorrect(q); }).length;
+    var cloze = graded.filter(function (q) { return q.number >= 1 && q.number <= 60; });
+    var reading = graded.filter(function (q) { return q.number >= 61; });
+    return {
+      total: correct, totalOutOf: graded.length,
+      cloze: cloze.filter(function (q) { return isCorrect(q); }).length, clozeOutOf: cloze.length,
+      reading: reading.filter(function (q) { return isCorrect(q); }).length, readingOutOf: reading.length
+    };
+  }
+  function buildAttemptRecord() {
+    var who = identity();
+    var scores = attemptScores();
+    var answersMap = {};
+    data.questions.forEach(function (q) {
+      var ok = isCorrect(q);
+      var ansText = (q.correct_answer === q.correct_text) ? (q.correct_text || '')
+        : (q.correct_answer + '. ' + (q.correct_text || ''));
+      answersMap[q.id] = {
+        number: q.number, part: q.part || null, type: q.answer_type,
+        prompt: q.prompt, answer: answers[q.id] || '',
+        correct: ok, correctAnswer: q.answer_type === 'written' ? null : q.correct_answer,
+        correctText: ansText, explanation: q.explanation || '', modelAnswer: q.model_answer || null
+      };
+    });
+    return {
+      uid: currentUser ? currentUser.uid : null,
+      name: who.name, email: currentUser ? (currentUser.email || '') : '',
+      roomCode: mode === 'student' && roomCode ? roomCode : 'solo',
+      mode: mode,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      submittedAtLocal: new Date().toISOString(),
+      total: scores.total, totalOutOf: scores.totalOutOf,
+      cloze: scores.cloze, clozeOutOf: scores.clozeOutOf,
+      reading: scores.reading, readingOutOf: scores.readingOutOf,
+      answers: answersMap
+    };
+  }
+  function saveAttempt() {
+    if (!currentUser || !db) return;
+    var attemptId = 'a-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    db.collection('users').doc(currentUser.uid).collection('attempts').doc(attemptId)
+      .set(buildAttemptRecord())
+      .catch(function (e) { setFbError('儲存歷史成績失敗：' + e.message + '（請確認 Firestore 規則已開放 users/{uid}/attempts）'); });
+  }
+  function tsToDate(ts) {
+    if (!ts) return null;
+    if (ts.toDate) { try { return ts.toDate(); } catch (e) { return null; } }
+    if (ts.seconds) return new Date(ts.seconds * 1000);
+    var d = new Date(ts);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtDate(ts, fallback) {
+    var d = tsToDate(ts) || (fallback ? new Date(fallback) : null);
+    return d ? d.toLocaleString('zh-TW', { hour12: false }) : '—';
+  }
+  function loadHistory() {
+    var list = document.getElementById('history-list');
+    if (!currentUser || !db) { list.innerHTML = '<p>請先用 Google 登入。</p>'; return; }
+    list.innerHTML = '<p>載入中…</p>';
+    db.collection('users').doc(currentUser.uid).collection('attempts').limit(50).get()
+      .then(function (snap) {
+        historyAttempts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        historyAttempts.sort(function (a, b) {
+          var da = tsToDate(a.createdAt) || new Date(a.submittedAtLocal || 0);
+          var dbb = tsToDate(b.createdAt) || new Date(b.submittedAtLocal || 0);
+          return dbb - da;
+        });
+        if (!historyAttempts.length) { list.innerHTML = '<p>還沒有歷史成績。交卷後會自動存一筆紀錄。</p>'; return; }
+        list.innerHTML = '';
+        historyAttempts.forEach(function (a) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'history-item';
+          b.innerHTML = '<b>' + to100(a.total, a.totalOutOf) + ' / 100</b>（答對 ' + a.total + ' / ' + a.totalOutOf + ' 題） · ' + esc(fmtDate(a.createdAt, a.submittedAtLocal))
+            + ' · ' + esc(a.roomCode === 'solo' ? '個人練習' : '教室 ' + a.roomCode)
+            + ' · 克漏字 ' + a.cloze + '/' + a.clozeOutOf + '（' + to100(a.cloze, a.clozeOutOf) + '%） · 閱讀 ' + a.reading + '/' + a.readingOutOf + '（' + to100(a.reading, a.readingOutOf) + '%）';
+          b.addEventListener('click', function () { showHistoryDetail(a); });
+          list.appendChild(b);
+        });
+      })
+      .catch(function (e) {
+        var err = document.getElementById('history-error');
+        err.textContent = '讀取歷史成績失敗：' + e.message + '（請確認 Firestore 規則已開放 users/{uid}/attempts）';
+        err.classList.remove('hidden');
+        list.innerHTML = '<p>無法載入歷史成績。</p>';
+      });
+  }
+  function showHistoryDetail(a) {
+    historyCurrent = a;
+    historyWrongOnly = false;
+    document.getElementById('history-wrong-filter-btn').textContent = '只看錯題：關';
+    document.getElementById('history-detail-card').classList.remove('hidden');
+    document.getElementById('history-detail-title').textContent =
+      '作答回顧 · ' + to100(a.total, a.totalOutOf) + ' / 100（答對 ' + a.total + ' / ' + a.totalOutOf + ' 題）';
+    document.getElementById('history-detail-meta').textContent =
+      fmtDate(a.createdAt, a.submittedAtLocal) + ' · ' + (a.roomCode === 'solo' ? '個人練習' : '教室 ' + a.roomCode)
+      + ' · 克漏字 ' + a.cloze + '/' + a.clozeOutOf + '（' + to100(a.cloze, a.clozeOutOf) + '%） · 閱讀 ' + a.reading + '/' + a.readingOutOf + '（' + to100(a.reading, a.readingOutOf) + '%）';
+    renderHistoryDetail();
+    document.getElementById('history-detail-card').scrollIntoView({ behavior: 'smooth' });
+  }
+  function renderHistoryDetail() {
+    var a = historyCurrent;
+    var wrap = document.getElementById('history-detail');
+    if (!a) { wrap.innerHTML = ''; return; }
+    var items = data.questions.filter(function (q) {
+      if (!historyWrongOnly) return true;
+      var rec = a.answers && a.answers[q.id];
+      return rec && rec.correct === false;
+    });
+    if (!items.length) { wrap.innerHTML = '<p>這份作答沒有錯題，太厲害了！</p>'; return; }
+    wrap.innerHTML = items.map(function (q) {
+      var rec = (a.answers && a.answers[q.id]) || {};
+      var yours = (rec.answer || '').trim();
+      var yoursText = q.answer_type === 'multiple-choice' && yours && q.options && q.options[yours]
+        ? yours + '. ' + q.options[yours] : (yours || '（未作答）');
+      if (q.answer_type === 'written') {
+        return '<div class="question"><h3>Q' + esc(labelFor(q)) + ' <span class="badge written">寫作題</span></h3><p>' + esc(q.prompt) + '</p><p>你的答案：' + esc(yoursText) + '</p><p>參考答案：' + esc(q.model_answer || '') + '</p></div>';
+      }
+      var ok = rec.correct === true;
+      return '<div class="question"><h3>Q' + esc(labelFor(q)) + ' <span class="badge">' + esc(typeLabel(q)) + '</span></h3><p>' + esc(q.prompt) + '</p>'
+        + '<p><strong>' + (ok ? '✓ 答對' : '✗ 答錯') + '</strong>　你的答案：' + esc(yoursText) + '</p>'
+        + '<p>正確答案：' + esc(rec.correctText || '') + '<br>' + esc(rec.explanation || q.explanation || '') + '</p></div>';
+    }).join('');
+  }
+
+  // --- Teacher CSV export ---------------------------------------------------
+  function csvCell(v) {
+    var s = String(v == null ? '' : v).replace(/\r\n/g, ' ').replace(/\n/g, ' ').replace(/\r/g, ' ');
+    if (/[",]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function participantScores(p, ansList) {
+    var src = ansList || answersCache;
+    var list = src.filter(function (a) { return participantMatches(p, a.participantId) && a.correct !== null; });
+    var total = list.filter(function (a) { return a.correct; }).length;
+    var cloze = list.filter(function (a) {
+      var q = data.questions.find(function (qq) { return qq.id === a.questionId; });
+      return q && q.number >= 1 && q.number <= 60;
+    });
+    var reading = list.filter(function (a) {
+      var q = data.questions.find(function (qq) { return qq.id === a.questionId; });
+      return q && q.number >= 61;
+    });
+    return {
+      total: total,
+      cloze: cloze.filter(function (a) { return a.correct; }).length,
+      reading: reading.filter(function (a) { return a.correct; }).length
+    };
+  }
+  // exportCSV(code, parts, ans): defaults to the live teacher dashboard
+  // (current roomCode, participantsCache, answersCache). The teacher history
+  // detail view passes its own room code / lists so a past, ended room can
+  // be exported too.
+  function exportCSV(code, parts, ans) {
+    code = code || roomCode;
+    parts = parts || participantsCache;
+    ans = ans || answersCache;
+    if (!isTeacher(currentUser)) {
+      var el = document.getElementById('teacher-error');
+      el.textContent = '只有老師帳號（' + TEACHER_EMAIL + '）可以匯出成績。請先用 Google 登入老師帳號。';
+      el.classList.remove('hidden');
+      return;
+    }
+    if (!data) return;
+    // Defence in depth: collapse any pre-existing duplicate participant
+    // docs to one row per student (finished record wins), and collapse
+    // their answers to one per (student, question), so the CSV has exactly
+    // one row per student and its per-question columns come from the
+    // winning record.
+    parts = dedupeParticipants(parts);
+    ans = dedupeAnswers(ans, parts);
+    var header = ['姓名', '班級', '座號', 'Email', '總成績', '總分100', '答對題數', '答對滿分84', '克漏字', '克漏字滿分60', '克漏字百分比', '閱讀', '閱讀滿分24', '閱讀百分比', '完成時間']
+      // One column per answer item, in question order: Q1..Q68, Q69a/b/c, Q70, Q72..Q79, Q80a/b/c, Q81. (There is no Q71.)
+      .concat(data.questions.map(function (q) { return 'Q' + labelFor(q); }));
+    var rows = [header];
+    var sorted = parts.slice().sort(function (a, b) {
+      return String(a.classLabel || '').localeCompare(String(b.classLabel || ''), 'zh-TW')
+        || (parseInt(a.seat, 10) - parseInt(b.seat, 10) || 0)
+        || String(a.name || '').localeCompare(String(b.name || ''), 'zh-TW');
+    });
+    sorted.forEach(function (p) {
+      var sc = participantScores(p, ans);
+      var byQ = {};
+      ans.filter(function (a) { return participantMatches(p, a.participantId); }).forEach(function (a) { byQ[a.questionId] = a; });
+      var finishedAt = p.finishedAt ? fmtDate(p.finishedAt, null) : '';
+      var row = [p.name || '', p.classLabel || '', p.seat || '', p.email || '',
+        to100(sc.total), 100, sc.total, 84, sc.cloze, 60, to100(sc.cloze, 60) + '%', sc.reading, 24, to100(sc.reading, 24) + '%', finishedAt];
+      data.questions.forEach(function (q) {
+        var a = byQ[q.id];
+        row.push(a ? (a.correct ? 1 : 0) : 0);
+      });
+      rows.push(row);
+    });
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    var stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = 'Lesson9-Eponyms-成績-' + (code || '教室') + '-' + stamp + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function setMode(m) {
+    mode = m;
+    ['solo', 'teacher', 'student'].forEach(function (k) {
+      document.getElementById('mode-' + k + '-btn').classList.toggle('active', k === m);
+    });
+    showEl('solo-actions', m === 'solo');
+    showEl('teacher-actions', m === 'teacher');
+    showEl('student-actions', m === 'student');
+    showEl('student-code-row', m === 'student');
+    setFbError('');
+    document.getElementById('code-error').classList.add('hidden');
+  }
+  document.getElementById('mode-solo-btn').addEventListener('click', function () { setMode('solo'); });
+  document.getElementById('mode-teacher-btn').addEventListener('click', function () { setMode('teacher'); });
+  document.getElementById('mode-student-btn').addEventListener('click', function () { setMode('student'); });
+
+  function identity() {
+    return {
+      name: document.getElementById('student-name').value.trim(),
+      cls: document.getElementById('student-class').value.trim(),
+      seat: document.getElementById('student-seat').value.trim()
+    };
+  }
+  function requireName() {
+    var name = identity().name;
+    if (!name) {
+      document.getElementById('name-error').classList.remove('hidden');
+      document.getElementById('student-name').focus();
+      return null;
+    }
+    document.getElementById('name-error').classList.add('hidden');
+    return identity();
+  }
+  function enterQuiz() {
+    var who = identity();
+    document.getElementById('student-line').textContent =
+      '考生：' + who.name + (who.cls ? '　班級：' + who.cls : '') + (who.seat ? '　座號：' + who.seat : '')
+      + (roomCode ? '　教室：' + roomCode : '');
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('teacher-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    document.getElementById('submit-bar').classList.remove('hidden');
+    // Timer: solo practice starts timing immediately; a live student starts
+    // timing when the teacher starts the quiz (see updateStudentView).
+    resetTimer();
+    if (mode !== 'student') startTimer();
+    renderTabs(); renderPassages();
+  }
+
+  // --- Teacher flow ---------------------------------------------------------
+  function statusLabel(s) {
+    return s === 'live' ? '進行中' : s === 'paused' ? '已暫停' : s === 'ended' ? '已結束' : '大廳等候中';
+  }
+  function updateTeacherStatus(s) {
+    roomStatus = s;
+    var pill = document.getElementById('teacher-status');
+    pill.textContent = statusLabel(s);
+    pill.className = 'status-pill' + (s === 'live' ? ' live' : s === 'ended' ? ' ended' : '');
+    document.getElementById('room-start-btn').disabled = (s === 'live' || s === 'ended');
+    document.getElementById('room-pause-btn').disabled = (s !== 'live');
+    document.getElementById('room-resume-btn').disabled = (s !== 'paused');
+    document.getElementById('room-end-btn').disabled = (s === 'ended');
+  }
+  function setRoomStatus(s) {
+    if (!db || !roomCode) return;
+    roomRef(roomCode).update({ status: s }).catch(function (e) {
+      var el = document.getElementById('teacher-error');
+      el.textContent = '更新教室狀態失敗：' + e.message;
+      el.classList.remove('hidden');
+    });
+  }
+  function listenDashboard() {
+    unsubs.push(roomRef(roomCode).collection('participants').onSnapshot(function (snap) {
+      participantsCache = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      renderDashboard();
+    }, function (e) {
+      var el = document.getElementById('teacher-error');
+      el.textContent = '讀取學生名單失敗：' + e.message;
+      el.classList.remove('hidden');
+    }));
+    unsubs.push(roomRef(roomCode).collection('answers').onSnapshot(function (snap) {
+      answersCache = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      renderDashboard();
+    }, function (e) {
+      var el = document.getElementById('teacher-error');
+      el.textContent = '讀取作答失敗：' + e.message;
+      el.classList.remove('hidden');
+    }));
+    unsubs.push(roomRef(roomCode).onSnapshot(function (snap) {
+      if (snap.exists) updateTeacherStatus(snap.data().status || 'lobby');
+    }));
+  }
+  function renderDashboard() {
+    // Dedupe first, so joined/finished counts and the average are computed
+    // from exactly the rows shown (no duplicate 作答中 + 已繳交 rows).
+    var parts = dedupeParticipants(participantsCache);
+    var dedupAns = dedupeAnswers(answersCache, parts);
+    document.getElementById('stat-joined').textContent = parts.length;
+    var finished = parts.filter(function (p) { return p.finished; });
+    document.getElementById('stat-finished').textContent = finished.length;
+    document.getElementById('stat-avg').textContent = finished.length
+      ? avgTo100(finished.reduce(function (a, p) { return a + (p.score || 0); }, 0) / finished.length) + ' / 100'
+      : '—';
+    var lb = document.getElementById('leaderboard');
+    if (!parts.length) { lb.innerHTML = '<p>尚無學生加入。</p>'; }
+    else {
+      var sorted = parts.slice().sort(function (a, b) {
+        return (b.score || 0) - (a.score || 0) || (b.answeredCount || 0) - (a.answeredCount || 0);
+      });
+      lb.innerHTML = '<table><tr><th>#</th><th>姓名</th><th>班級</th><th>座號</th><th>已作答</th><th>分數</th><th>狀態</th><th>重交</th></tr>'
+        + sorted.map(function (p, i) {
+          return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.name || '') + '</td><td>' + esc(p.classLabel || '') + '</td><td>' + esc(p.seat || '') + '</td><td>' + (p.answeredCount || 0) + ' / 84</td><td>' + to100(p.score || 0) + ' / 100</td><td>' + (p.finished ? '已交卷' : '作答中') + '</td><td>' + (p.finished ? '<button type="button" class="reset-btn" data-reset-pid="' + esc(p.id) + '" data-reset-name="' + esc(p.name || '') + '">允許重交</button>' : '') + '</td></tr>';
+        }).join('') + '</table>';
+      lb.querySelectorAll('[data-reset-pid]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          resetStudentSubmission(btn.getAttribute('data-reset-pid'), btn.getAttribute('data-reset-name'));
+        });
+      });
+    }
+    var acc = document.getElementById('accuracy');
+    if (!dedupAns.length) { acc.innerHTML = '<p>尚無作答資料。</p>'; }
+    else {
+      acc.innerHTML = '<table><tr><th>題號</th><th>作答人數</th><th>答對率</th></tr>'
+        + data.questions.filter(function (q) { return q.answer_type !== 'written'; }).map(function (q) {
+          var list = dedupAns.filter(function (a) { return a.questionId === q.id && a.correct !== null; });
+          if (!list.length) return '<tr><td>Q' + esc(labelFor(q)) + '</td><td>0</td><td>—</td></tr>';
+          var ok = list.filter(function (a) { return a.correct; }).length;
+          return '<tr><td>Q' + esc(labelFor(q)) + '</td><td>' + list.length + '</td><td>' + Math.round(ok / list.length * 100) + '%（' + ok + '/' + list.length + '）</td></tr>';
+        }).join('') + '</table>';
+    }
+  }
+  // --- Teacher reset: allow one student to submit again --------------------
+  // Clears the student's finished flag for this room and deletes their
+  // answers in the room, so they can submit once again (e.g. after a
+  // mistaken submit). The student must rejoin / refresh the quiz page to
+  // see the unlocked quiz. Note: the attempt already saved to the student's
+  // own history (users/{uid}/attempts) stays there — only the teacher's
+  // room record is reset; a new submit will add a second history record.
+  function resetStudentSubmission(pid, name) {
+    if (!isTeacher(currentUser)) return;
+    if (!db || !roomCode || !pid) return;
+    if (!window.confirm('確定要讓「' + (name || pid) + '」重新繳交嗎？他的本次作答會被清除，要重新作答、重新交卷。')) return;
+    // Reset every duplicate participant doc for this student (if any exist
+    // from before the deterministic-id fix), and delete all of their
+    // answers, so no stale duplicate row survives the reset.
+    var group = dedupeParticipants(participantsCache).find(function (pp) { return participantMatches(pp, pid); });
+    var aliasIds = group ? group._aliasIds.slice() : [pid];
+    roomRef(roomCode).collection('answers').get()
+      .then(function (snap) {
+        var batch = db.batch();
+        snap.forEach(function (d) {
+          if (aliasIds.indexOf(d.data().participantId) !== -1) batch.delete(d.ref);
+        });
+        aliasIds.forEach(function (id) {
+          batch.set(roomRef(roomCode).collection('participants').doc(id), {
+            finished: false,
+            finishedAt: firebase.firestore.FieldValue.delete(),
+            score: 0,
+            answeredCount: 0,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        });
+        return batch.commit();
+      })
+      .catch(function (e) {
+        var el = document.getElementById('teacher-error');
+        el.textContent = '允許重交失敗：' + e.message;
+        el.classList.remove('hidden');
+      });
+  }
+
+  // --- Teacher history (past rooms) -----------------------------------------
+  // Rooms are found by teacherUid first, then teacherEmail; rooms created
+  // before Google login existed have neither, so as a last resort the
+  // teacher is shown all rooms (she is the only teacher account).
+  // Queries use a single where() and sort client-side, so no Firestore
+  // composite index is needed.
+  var teacherHistoryRooms = [];
+  function loadTeacherHistory() {
+    var list = document.getElementById('teacher-history-list');
+    var note = document.getElementById('teacher-history-note');
+    var errEl = document.getElementById('teacher-history-error');
+    errEl.classList.add('hidden'); errEl.textContent = '';
+    note.classList.add('hidden'); note.textContent = '';
+    if (!currentUser || !isTeacher(currentUser) || !db) { list.innerHTML = '<p>請先用 Google 登入老師帳號。</p>'; return; }
+    list.innerHTML = '<p>載入中…</p>';
+    var byUid = db.collection('rooms').where('teacherUid', '==', currentUser.uid).limit(50).get();
+    byUid.then(function (snap) {
+      if (!snap.empty) return { docs: snap.docs, fallback: false };
+      return db.collection('rooms').where('teacherEmail', '==', currentUser.email).limit(50).get()
+        .then(function (snap2) {
+          if (!snap2.empty) return { docs: snap2.docs, fallback: false };
+          return db.collection('rooms').limit(50).get().then(function (snap3) {
+            return { docs: snap3.docs, fallback: true };
+          });
+        });
+    }).then(function (res) {
+      teacherHistoryRooms = res.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      // The current / live room goes first so the teacher can always get
+      // back to it from history; then newest first.
+      var statusRank = function (s) { return s === 'live' ? 0 : s === 'paused' ? 1 : s === 'lobby' ? 2 : 3; };
+      teacherHistoryRooms.sort(function (a, b) {
+        var ra = statusRank(a.status || 'lobby') - statusRank(b.status || 'lobby');
+        if (ra) return ra;
+        var da = tsToDate(a.createdAt) || new Date(0);
+        var dbb = tsToDate(b.createdAt) || new Date(0);
+        return dbb - da;
+      });
+      if (res.fallback && teacherHistoryRooms.length) {
+        note.textContent = '注意：以下教室無法確認建立者（Google 登入之前開的教室沒有記錄老師帳號），所以列出全部教室；你是唯一的老師帳號，正常來說這些都是你開的。';
+        note.classList.remove('hidden');
+      }
+      if (!teacherHistoryRooms.length) { list.innerHTML = '<p>還沒有開過教室。建立教室後會自動出現在這裡。</p>'; return; }
+      var jobs = teacherHistoryRooms.map(function (r) {
+        return db.collection('rooms').doc(r.id).collection('participants').get()
+          .then(function (psnap) {
+            var parts = dedupeParticipants(psnap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }));
+            var fin = parts.filter(function (p) { return p.finished; });
+            r._joined = parts.length;
+            r._finished = fin.length;
+            r._avg = fin.length ? (fin.reduce(function (a, p) { return a + (p.score || 0); }, 0) / fin.length) : null;
+          })
+          .catch(function () { r._joined = 0; r._finished = 0; r._avg = null; });
+      });
+      return Promise.all(jobs).then(function () {
+        list.innerHTML = '';
+        teacherHistoryRooms.forEach(function (r) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'teacher-history-item';
+          var liveNow = (r.status === 'live' || r.status === 'paused');
+          b.innerHTML = '<b>教室 ' + esc(r.code || r.id) + '</b> · ' + esc(statusLabel(r.status || 'lobby'))
+            + (liveNow ? ' · 進行中，點我回到教室' : '')
+            + ' · ' + esc(fmtDate(r.createdAt, null))
+            + '<br>已加入 ' + r._joined + ' 人 · 已交卷 ' + r._finished + ' 人 · 平均分 '
+            + (r._avg == null ? '—' : avgTo100(r._avg) + ' / 100');
+          b.addEventListener('click', function () { openTeacherHistoryRoom(r.code || r.id); });
+          list.appendChild(b);
+        });
+      });
+    }).catch(function (e) {
+      errEl.textContent = '讀取老師歷史成績失敗：' + e.message;
+      errEl.classList.remove('hidden');
+      list.innerHTML = '<p>無法載入歷史教室。</p>';
+    });
+  }
+  function openTeacherHistoryRoom(code) {
+    if (!db) return;
+    // A room that is still running is not a stale snapshot: go back to the
+    // live teacher dashboard for it (listeners re-attached).
+    db.collection('rooms').doc(code).get().then(function (roomSnap) {
+      if (roomSnap.exists && (roomSnap.data().status || 'lobby') !== 'ended') {
+        document.getElementById('teacher-history-screen').classList.add('hidden');
+        reopenTeacherRoom(code);
+        return;
+      }
+      openTeacherHistoryRoomDetail(code);
+    }).catch(function () { openTeacherHistoryRoomDetail(code); });
+  }
+  function openTeacherHistoryRoomDetail(code) {
+    if (!db) return;
+    thRoomCode = code;
+    document.getElementById('teacher-history-detail-card').classList.remove('hidden');
+    document.getElementById('th-detail-title').textContent = '教室 ' + code + ' 的成績';
+    document.getElementById('th-detail-leaderboard').innerHTML = '<p>載入中…</p>';
+    document.getElementById('th-detail-accuracy').innerHTML = '<p>載入中…</p>';
+    var roomDoc = db.collection('rooms').doc(code).get();
+    var partsP = db.collection('rooms').doc(code).collection('participants').get();
+    var ansP = db.collection('rooms').doc(code).collection('answers').get();
+    Promise.all([roomDoc, partsP, ansP]).then(function (res) {
+      var room = res[0].exists ? res[0].data() : {};
+      thParticipants = res[1].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      thAnswers = res[2].docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      document.getElementById('th-detail-meta').textContent =
+        '建立時間：' + fmtDate(room.createdAt, null) + ' · 狀態：' + statusLabel(room.status || 'lobby')
+        + ' · 老師：' + (room.teacherName || '');
+      renderTeacherHistoryDetail();
+      document.getElementById('teacher-history-detail-card').scrollIntoView({ behavior: 'smooth' });
+    }).catch(function (e) {
+      var errEl = document.getElementById('teacher-history-error');
+      errEl.textContent = '讀取教室成績失敗：' + e.message;
+      errEl.classList.remove('hidden');
+    });
+  }
+  function renderTeacherHistoryDetail() {
+    var parts = dedupeParticipants(thParticipants);
+    var dedupAns = dedupeAnswers(thAnswers, parts);
+    document.getElementById('th-stat-joined').textContent = parts.length;
+    var finished = parts.filter(function (p) { return p.finished; });
+    document.getElementById('th-stat-finished').textContent = finished.length;
+    document.getElementById('th-stat-avg').textContent = finished.length
+      ? avgTo100(finished.reduce(function (a, p) { return a + (p.score || 0); }, 0) / finished.length) + ' / 100'
+      : '—';
+    var lb = document.getElementById('th-detail-leaderboard');
+    if (!parts.length) { lb.innerHTML = '<p>尚無學生加入。</p>'; }
+    else {
+      var sorted = parts.slice().sort(function (a, b) {
+        return (b.score || 0) - (a.score || 0) || (b.answeredCount || 0) - (a.answeredCount || 0);
+      });
+      lb.innerHTML = '<table><tr><th>#</th><th>姓名</th><th>班級</th><th>座號</th><th>已作答</th><th>分數</th><th>狀態</th></tr>'
+        + sorted.map(function (p, i) {
+          return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.name || '') + '</td><td>' + esc(p.classLabel || '') + '</td><td>' + esc(p.seat || '') + '</td><td>' + (p.answeredCount || 0) + ' / 84</td><td>' + to100(p.score || 0) + ' / 100</td><td>' + (p.finished ? '已交卷' : '作答中') + '</td></tr>';
+        }).join('') + '</table>';
+    }
+    var acc = document.getElementById('th-detail-accuracy');
+    if (!dedupAns.length) { acc.innerHTML = '<p>尚無作答資料。</p>'; }
+    else {
+      acc.innerHTML = '<table><tr><th>題號</th><th>作答人數</th><th>答對率</th></tr>'
+        + data.questions.filter(function (q) { return q.answer_type !== 'written'; }).map(function (q) {
+          var list = dedupAns.filter(function (a) { return a.questionId === q.id && a.correct !== null; });
+          if (!list.length) return '<tr><td>Q' + esc(labelFor(q)) + '</td><td>0</td><td>—</td></tr>';
+          var ok = list.filter(function (a) { return a.correct; }).length;
+          return '<tr><td>Q' + esc(labelFor(q)) + '</td><td>' + list.length + '</td><td>' + Math.round(ok / list.length * 100) + '%（' + ok + '/' + list.length + '）</td></tr>';
+        }).join('') + '</table>';
+    }
+  }
+
+  document.getElementById('create-room-btn').addEventListener('click', function () {
+    var who = requireName();
+    if (!who) return;
+    if (!requireLoginFor('teacher')) return;
+    if (!initFirebase()) return;
+    roomCode = genCode();
+    roomRef(roomCode).set({
+      code: roomCode,
+      title: 'Lesson 9 Eponyms',
+      status: 'lobby',
+      teacherName: who.name,
+      teacherEmail: currentUser ? currentUser.email : '',
+      teacherUid: currentUser ? currentUser.uid : '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function () {
+      rememberTeacherRoom(roomCode);
+      document.getElementById('teacher-code').textContent = roomCode;
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('teacher-screen').classList.remove('hidden');
+      updateTeacherStatus('lobby');
+      listenDashboard();
+    }).catch(function (e) { setFbError('建立教室失敗：' + e.message); });
+  });
+  document.getElementById('room-start-btn').addEventListener('click', function () { setRoomStatus('live'); });
+  document.getElementById('room-pause-btn').addEventListener('click', function () { setRoomStatus('paused'); });
+  document.getElementById('room-resume-btn').addEventListener('click', function () { setRoomStatus('live'); });
+  document.getElementById('room-end-btn').addEventListener('click', function () { setRoomStatus('ended'); forgetTeacherRoom(); });
+  document.getElementById('teacher-back-btn').addEventListener('click', function () {
+    // The room keeps running in Firestore (students can keep answering);
+    // only this page's listeners stop. roomCode is cleared locally, but the
+    // remembered room in localStorage stays, so the start screen offers
+    // "回到目前教室" and the teacher can re-attach the live dashboard.
+    stopListeners();
+    roomCode = ''; roomStatus = '';
+    document.getElementById('teacher-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+    refreshTeacherResumeCard();
+  });
+  document.getElementById('teacher-resume-btn').addEventListener('click', function () {
+    var rem = getRememberedTeacherRoom();
+    if (rem && rem.code) reopenTeacherRoom(rem.code);
+  });
+
+  // --- Student flow ---------------------------------------------------------
+  function updateStudentView() {
+    var lobby = document.getElementById('lobby-card');
+    var body = document.getElementById('quiz-body');
+    if (mode !== 'student') { lobby.classList.add('hidden'); body.classList.remove('hidden'); return; }
+    // Already submitted: show the submitted view (score + read-only answers),
+    // never the lobby or a fresh quiz, whatever the room status is.
+    if (alreadySubmitted) {
+      lobby.classList.add('hidden');
+      body.classList.remove('hidden');
+      document.getElementById('submit-bar').classList.add('hidden');
+      return;
+    }
+    if (roomStatus === 'live') {
+      lobby.classList.add('hidden');
+      body.classList.remove('hidden');
+      document.getElementById('submit-bar').classList.remove('hidden');
+      startTimer(); // live quiz just started (or student just joined a live room)
+    } else {
+      lobby.classList.remove('hidden');
+      body.classList.add('hidden');
+      document.getElementById('submit-bar').classList.add('hidden');
+      document.getElementById('lobby-code').textContent = roomCode;
+      document.getElementById('lobby-title').textContent =
+        roomStatus === 'ended' ? '測驗已結束' : roomStatus === 'paused' ? '老師已暫停測驗' : '已加入教室，請稍候';
+      document.getElementById('lobby-text').textContent =
+        roomStatus === 'ended' ? '老師已結束本次測驗，謝謝參與。' : '老師還沒開始測驗，這個頁面會自動更新，請不要關掉。';
+    }
+  }
+  // --- One submission per student per room --------------------------------
+  // A student is identified by Google uid. Rejoining the same room reuses
+  // their participant record (no duplicate rows); if they already finished,
+  // they get a read-only submitted view instead of a fresh quiz.
+  function lockAnswers() {
+    document.querySelectorAll('#passages input, #passages textarea').forEach(function (el) { el.disabled = true; });
+    document.getElementById('submit-btn').disabled = true;
+    document.getElementById('submit-btn-2').disabled = true;
+  }
+  // True once the quiz is submitted (or the student already submitted this
+  // room): answers are read-only from then on, on every passage.
+  function answersLocked() { return submitted || alreadySubmitted; }
+  function loadSubmittedView() {
+    return roomRef(roomCode).collection('answers').where('participantId', '==', participantId).get()
+      .then(function (snap) {
+        answers = {};
+        snap.forEach(function (d) {
+          var a = d.data();
+          if (a.questionId) answers[a.questionId] = a.answer || '';
+        });
+        enterQuiz();
+        renderScoreCard();
+        showFeedback();
+        lockAnswers();
+        document.getElementById('submitted-banner').classList.remove('hidden');
+        document.getElementById('submitted-banner-text').textContent = '你的分數是 ' + to100(gradedScore(), gradedTotal()) + ' / 100（答對 ' + gradedScore() + ' / ' + gradedTotal() + ' 題），作答內容在下方，僅供查看。';
+        updateStudentView();
+      });
+  }
+  document.getElementById('join-room-btn').addEventListener('click', function () {
+    var joinBtn = document.getElementById('join-room-btn');
+    if (joiningRoom) return; // ignore a second click / double-tap while joining
+    var who = requireName();
+    if (!who) return;
+    if (!requireLoginFor('student')) return;
+    var code = document.getElementById('room-code-input').value.replace(/\D/g, '').slice(0, 6);
+    var codeErr = document.getElementById('code-error');
+    if (!/^\d{6}$/.test(code)) {
+      codeErr.textContent = '教室代碼是黑板上的 6 位數字。';
+      codeErr.classList.remove('hidden');
+      return;
+    }
+    codeErr.classList.add('hidden');
+    if (!initFirebase()) return;
+    joiningRoom = true;
+    joinBtn.disabled = true;
+    alreadySubmitted = false;
+    roomRef(code).get().then(function (snap) {
+      if (!snap.exists) { setFbError('找不到這個教室代碼，請再確認一次。'); return null; }
+      roomCode = code;
+      roomStatus = snap.data().status || 'lobby';
+      // The participant doc id IS the student's Google uid, so joining is
+      // an idempotent set() on one doc: even if two joins race, Firestore
+      // writes land on the same document and no second row can appear.
+      participantId = participantDocId();
+      return roomRef(code).collection('participants').doc(participantId).get();
+    }).then(function (psnap) {
+      if (!psnap) return; // room not found; error already shown
+      if (psnap.exists) {
+        var pdata = psnap.data();
+        if (pdata.finished) {
+          // Already submitted this quiz (even if the room has since ended):
+          // show the submitted view, never a fresh quiz.
+          alreadySubmitted = true;
+          submitted = true;
+          return loadSubmittedView();
+        }
+        // Not finished yet: rejoin with the same record (updates name/class/seat).
+        if (roomStatus === 'ended') { setFbError('這個教室的測驗已經結束，請向老師索取新的教室。'); roomCode = ''; return; }
+        return roomRef(code).collection('participants').doc(participantId).set({
+          name: who.name,
+          classLabel: who.cls || '',
+          seat: who.seat || '',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      // First time joining this room.
+      if (roomStatus === 'ended') { setFbError('這個教室的測驗已經結束，請向老師索取新的教室。'); roomCode = ''; return; }
+      try { localStorage.setItem('l9-firebase-student', JSON.stringify({ roomCode: roomCode, participantId: participantId, name: who.name })); } catch (e) {}
+      return roomRef(code).collection('participants').doc(participantId).set({
+        name: who.name,
+        classLabel: who.cls || '',
+        seat: who.seat || '',
+        uid: currentUser ? currentUser.uid : '',
+        email: currentUser ? (currentUser.email || '') : '',
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        answeredCount: 0,
+        score: 0,
+        finished: false
+      });
+    }).then(function () {
+      if (!roomCode) return;
+      if (!alreadySubmitted) { enterQuiz(); updateStudentView(); }
+      unsubs.push(roomRef(roomCode).onSnapshot(function (snap) {
+        if (!snap.exists) return;
+        var s = snap.data().status || 'lobby';
+        var wasLive = roomStatus === 'live';
+        roomStatus = s;
+        updateStudentView();
+        // Teacher ended the room while the student was still answering:
+        // auto-submit (no confirm dialog — the room is over), and say so
+        // clearly in the submitted banner (see doSubmit).
+        if (s === 'ended' && wasLive && !submitted) { endedAutoSubmit = true; submitAll(true); }
+      }));
+    }).catch(function (e) { setFbError('加入教室失敗：' + e.message); })
+    .then(function () { joiningRoom = false; joinBtn.disabled = false; });
+  });
+
+  // --- Existing quiz rendering / grading (unchanged logic) ------------------
+  function renderTabs() {
+    var tabs = document.getElementById('tabs');
+    tabs.innerHTML = '';
+    data.passages.forEach(function (p, i) {
+      var qs = data.questions.filter(function (q) { return q.passage_id === p.id; });
+      var done = qs.filter(function (q) { return (answers[q.id] || '').trim() !== ''; }).length;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab' + (i === currentPassage ? ' active' : '');
+      b.innerHTML = esc(p.number + ' · ' + p.title) + ' <span class="count">(' + done + '/' + qs.length + ')</span>';
+      b.addEventListener('click', function () { currentPassage = i; renderTabs(); renderPassages(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderPassages() {
+    var wrap = document.getElementById('passages');
+    wrap.innerHTML = '';
+    // On a phone the passage text starts collapsed so the questions are
+    // reachable without scrolling past ~1600 characters of text; the title
+    // stays visible as a big tap target. On desktop it starts expanded.
+    // A choice the student already made for a passage is kept.
+    var isMobile = window.matchMedia('(max-width: 700px)').matches;
+    data.passages.forEach(function (p, i) {
+      var sec = document.createElement('section');
+      sec.className = 'card' + (i === currentPassage ? '' : ' hidden');
+      sec.id = p.id;
+      var paras = p.text.split(/\n\s*\n/).map(function (para) {
+        return '<p>' + esc(para) + '</p>';
+      }).join('');
+      var qs = data.questions.filter(function (q) { return q.passage_id === p.id; });
+      var collapsed = passageCollapsed.hasOwnProperty(p.id) ? passageCollapsed[p.id] : isMobile;
+      passageCollapsed[p.id] = collapsed;
+      var html = '<div class="passage-head">'
+        + '<button type="button" class="passage-toggle" data-pid="' + esc(p.id) + '" aria-expanded="' + (!collapsed) + '">'
+        + '<span>' + esc(p.number + '. ' + p.title) + '</span>'
+        + '<span class="toggle-label">' + (collapsed ? '展開文章 ▼' : '收起文章 ▲') + '</span></button>'
+        + '<p class="passage-meta"><strong>' + esc(p.section) + '</strong> · Q' + esc(p.questions) + '</p></div>'
+        + '<div class="passage-text' + (collapsed ? ' collapsed' : '') + '" id="pt-' + esc(p.id) + '">' + paras + '</div>';
+      qs.forEach(function (q) {
+        html += renderQuestion(q);
+      });
+      sec.innerHTML = html;
+      wrap.appendChild(sec);
+    });
+    bindInputs();
+    bindPassageToggles();
+    if (submitted) { showFeedback(); }
+    // Tab switches re-render every passage from scratch: re-apply the lock,
+    // otherwise inputs on other passages come back looking enabled (but
+    // their changes are silently ignored) in the submitted view.
+    if (answersLocked()) { lockAnswers(); }
+    updateProgress();
+  }
+
+  // Toggle only the passage text (questions stay visible, answers are kept:
+  // nothing is re-rendered, only the text div is shown/hidden).
+  function bindPassageToggles() {
+    document.querySelectorAll('#passages .passage-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pid = btn.getAttribute('data-pid');
+        var nowCollapsed = !passageCollapsed[pid];
+        passageCollapsed[pid] = nowCollapsed;
+        var txt = document.getElementById('pt-' + pid);
+        if (txt) txt.classList.toggle('collapsed', nowCollapsed);
+        btn.setAttribute('aria-expanded', String(!nowCollapsed));
+        var lab = btn.querySelector('.toggle-label');
+        if (lab) lab.textContent = nowCollapsed ? '展開文章 ▼' : '收起文章 ▲';
+      });
+    });
+  }
+
+  function renderQuestion(q) {
+    var locked = answersLocked() ? ' disabled' : '';
+    var out = '<div class="question" id="q-' + esc(q.id) + '">';
+    out += '<h3>Q' + esc(labelFor(q)) + '<span class="badge' + (q.answer_type === 'written' ? ' written' : '') + '">' + esc(typeLabel(q)) + '</span></h3>';
+    out += '<p>' + esc(q.prompt) + '</p>';
+    if (q.answer_type === 'multiple-choice') {
+      Object.keys(q.options).forEach(function (letter) {
+        var checked = answers[q.id] === letter ? ' checked' : '';
+        out += '<label class="opt"><input type="radio" name="q-' + esc(q.id) + '" value="' + esc(letter) + '"' + checked + locked + '> <strong>' + esc(letter) + '.</strong> ' + esc(q.options[letter]) + '</label>';
+      });
+    } else if (q.answer_type === 'fill-in') {
+      out += '<input type="text" data-qid="' + esc(q.id) + '" placeholder="請輸入答案" value="' + esc(answers[q.id] || '') + '" autocomplete="off"' + locked + '>';
+    } else {
+      out += '<textarea data-qid="' + esc(q.id) + '" placeholder="請用英文作答"' + locked + '>' + esc(answers[q.id] || '') + '</textarea>';
+      out += '<p>此題不計分，交卷後會顯示參考答案，請老師批改。</p>';
+    }
+    out += '<div class="feedback" id="fb-' + esc(q.id) + '"></div>';
+    out += '</div>';
+    return out;
+  }
+
+  function bindInputs() {
+    document.querySelectorAll('#passages input[type="radio"]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        if (submitted) return; // locked after submitting (one submission per quiz)
+        var qid = el.name.replace(/^q-/, '');
+        answers[qid] = el.value;
+        updateProgress(); renderTabs();
+        if (mode === 'student') { var q = data.questions.find(function (qq) { return qq.id === qid; }); if (q) saveAnswer(q); }
+      });
+    });
+    document.querySelectorAll('#passages input[type="text"], #passages textarea').forEach(function (el) {
+      el.addEventListener('input', function () {
+        if (submitted) return; // locked after submitting (one submission per quiz)
+        var qid = el.getAttribute('data-qid');
+        answers[qid] = el.value;
+        updateProgress(); renderTabs();
+        if (mode === 'student') { var q = data.questions.find(function (qq) { return qq.id === qid; }); if (q) saveAnswer(q); }
+      });
+    });
+  }
+
+  function answeredCount() {
+    return data.questions.filter(function (q) { return (answers[q.id] || '').trim() !== ''; }).length;
+  }
+
+  function gradedAnsweredCount() {
+    return data.questions.filter(function (q) { return q.answer_type !== 'written' && (answers[q.id] || '').trim() !== ''; }).length;
+  }
+
+  function gradedTotal() {
+    return data.questions.filter(function (q) { return q.answer_type !== 'written'; }).length;
+  }
+
+  // --- Attempt timer (mm:ss, shown in the sticky top bar) ------------------
+  function fmtElapsed(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function updateTimerText() {
+    var el = document.getElementById('timer-text');
+    if (el) el.textContent = attemptStartMs == null ? '00:00' : fmtElapsed(Date.now() - attemptStartMs);
+  }
+  function startTimer() {
+    if (timerId) return; // already running
+    if (attemptStartMs == null) attemptStartMs = Date.now();
+    updateTimerText();
+    timerId = setInterval(updateTimerText, 1000);
+  }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    updateTimerText(); // freeze the final time on screen
+  }
+  function resetTimer() {
+    stopTimer();
+    attemptStartMs = null;
+    updateTimerText();
+  }
+
+  function updateProgress() {
+    var done = gradedAnsweredCount();
+    var total = gradedTotal();
+    document.getElementById('progress-text').textContent = '已作答 ' + done + ' / ' + total + ' 題（自動計分）';
+    document.getElementById('bar-progress').textContent = '已作答 ' + done + ' / ' + total + ' 題';
+    document.getElementById('progress-fill').style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+    var tc = document.getElementById('topbar-count');
+    if (tc) tc.textContent = done + ' / ' + total;
+    var tp = document.getElementById('topbar-pct');
+    if (tp) tp.textContent = (total ? Math.round(done / total * 100) : 0) + '%';
+    var tf = document.getElementById('topbar-fill');
+    if (tf) tf.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+  }
+
+  function isCorrect(q) {
+    if (q.answer_type === 'multiple-choice') {
+      return (answers[q.id] || '') === q.correct_answer;
+    }
+    if (q.answer_type === 'fill-in') {
+      var accepted = q.accepted_answers && q.accepted_answers.length ? q.accepted_answers : [q.correct_text];
+      var v = norm(answers[q.id]);
+      return v !== '' && accepted.some(function (a) { return norm(a) === v; });
+    }
+    return null; // written: not graded
+  }
+
+  function showFeedback() {
+    data.questions.forEach(function (q) {
+      var fb = document.getElementById('fb-' + q.id);
+      if (!fb) return;
+      var box = document.getElementById('q-' + q.id);
+      var ok = isCorrect(q);
+      fb.classList.add('show');
+      var ansText = (q.correct_answer === q.correct_text) ? (q.correct_text || '')
+        : (q.correct_answer + '. ' + (q.correct_text || ''));
+      if (q.answer_type === 'written') {
+        fb.className = 'feedback show written';
+        var mine = (answers[q.id] || '').trim();
+        fb.innerHTML = '<strong>' + (mine ? '已作答，未計分。' : '未作答，未計分。') + '</strong><br>參考答案：' + esc(q.model_answer || '') + '<br>' + esc(q.explanation || '');
+        if (box) box.style.borderTop = '';
+      } else if (ok) {
+        fb.className = 'feedback show correct';
+        fb.innerHTML = '<strong>✓ 答對</strong><br>正確答案：' + esc(ansText) + '<br>' + esc(q.explanation || '');
+      } else {
+        fb.className = 'feedback show wrong';
+        var yours = (answers[q.id] || '').trim();
+        var yoursText = q.answer_type === 'multiple-choice' && yours && q.options[yours]
+          ? yours + '. ' + q.options[yours] : (yours || '（未作答）');
+        fb.innerHTML = '<strong>✗ 答錯</strong>　你的答案：' + esc(yoursText) + '<br>正確答案：' + esc(ansText) + '<br>' + esc(q.explanation || '');
+      }
+    });
+  }
+
+  function renderScoreCard() {
+    var graded = data.questions.filter(function (q) { return q.answer_type !== 'written'; });
+    var correct = graded.filter(function (q) { return isCorrect(q); }).length;
+    var cloze = graded.filter(function (q) { return q.number >= 1 && q.number <= 60; });
+    var clozeCorrect = cloze.filter(function (q) { return isCorrect(q); }).length;
+    var reading = graded.filter(function (q) { return q.number >= 61; });
+    var readingCorrect = reading.filter(function (q) { return isCorrect(q); }).length;
+    var pct = graded.length ? Math.round(correct / graded.length * 100) : 0;
+    document.getElementById('score-line').textContent = to100(correct, graded.length) + ' / 100（答對 ' + correct + ' / ' + graded.length + ' 題，' + pct + '%）';
+    document.getElementById('score-detail').textContent =
+      '全部 ' + graded.length + ' 題自動計分，總分 100 分。';
+    document.getElementById('score-breakdown').textContent =
+      '克漏字 Q1–60：' + clozeCorrect + ' / ' + cloze.length + '（' + to100(clozeCorrect, cloze.length) + '%）　·　閱讀測驗 Q61–70、Q72–81：' + readingCorrect + ' / ' + reading.length + '（' + to100(readingCorrect, reading.length) + '%）';
+    document.getElementById('results').classList.add('show');
+  }
+
+  function doSubmit() {
+    submitted = true;
+    stopTimer(); // freeze the elapsed time in the top bar
+    renderScoreCard();
+    showFeedback();
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    saveAttempt(); // solo (if logged in) and live: saves to users/{uid}/attempts
+    if (mode === 'student') {
+      alreadySubmitted = true;
+      updateParticipantDoc({ finished: true, finishedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      data.questions.forEach(function (q) { saveAnswer(q); });
+      lockAnswers();
+      document.getElementById('submitted-banner').classList.remove('hidden');
+      document.getElementById('submitted-banner-text').textContent = endedAutoSubmit
+        ? '老師已結束測驗，已自動交卷，成績如上。需要修改請找老師按「允許重交」。'
+        : '已繳交，成績如上。需要修改請找老師按「允許重交」。';
+      endedAutoSubmit = false;
+      // If the room ended while the student was answering, the lobby card
+      // was showing and the quiz body was hidden: show the submitted view
+      // (score + read-only answers) instead of leaving the student on the
+      // "測驗已結束" lobby card with no score to see.
+      updateStudentView();
+    }
+    // Release the double-click lock shortly after; a deliberate later click
+    // in solo practice may submit again (practice can be retaken), but a
+    // live student is blocked by the submitted / alreadySubmitted flags.
+    setTimeout(function () { submitting = false; }, 1500);
+  }
+
+  // Manual submit (交卷 button): ask first. One tap on the always-visible
+  // 交卷 button used to finalise the whole 84-question quiz with no warning
+  // — e.g. after answering only Passage 1 — and in a live room a submit
+  // cannot be undone except by the teacher's 「允許重交」. The confirm card
+  // shows how many are answered so the student can go back and finish.
+  // auto=true is only for the room-end auto-submit (the room is over, so
+  // there is nothing to confirm).
+  function submitAll(auto) {
+    // NB: submitAll is also wired directly as a click handler, so when it
+    // is called by the browser `auto` is the click Event (truthy). Only an
+    // explicit `true` counts as an auto-submit.
+    auto = (auto === true);
+    // (a) Double-click / rapid double-submit: ignore while one submit is in flight.
+    if (submitting) return;
+    // (b) One submission per student per room: refuse a second submit.
+    if (mode === 'student' && (submitted || alreadySubmitted)) {
+      document.getElementById('submitted-banner').classList.remove('hidden');
+      document.getElementById('submitted-banner-text').textContent = '你已經繳交過這次測驗，不能重複繳交。需要修改請找老師按「允許重交」。';
+      return;
+    }
+    if (!auto) {
+      var done = gradedAnsweredCount();
+      var total = gradedTotal();
+      document.getElementById('submit-confirm-text').textContent =
+        '已作答 ' + done + ' / ' + total + ' 題' +
+        (done < total ? '，還有 ' + (total - done) + ' 題未作答' : '，全部都答完了') +
+        '。確定要交卷嗎？交卷後會顯示詳解，而且不能再修改。';
+      document.getElementById('submit-confirm').classList.remove('hidden');
+      document.getElementById('submit-confirm').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    submitNow();
+  }
+
+  function submitNow() {
+    document.getElementById('submit-confirm').classList.add('hidden');
+    if (submitting) return;
+    if (mode === 'student' && db && roomCode && participantId) {
+      // Re-check the server record before saving: the student may have
+      // already submitted from another device / tab.
+      submitting = true;
+      roomRef(roomCode).collection('participants').doc(participantId).get()
+        .then(function (snap) {
+          if (snap.exists && snap.data().finished) {
+            submitted = true;
+            alreadySubmitted = true;
+            renderScoreCard();
+            showFeedback();
+            lockAnswers();
+            document.getElementById('submitted-banner').classList.remove('hidden');
+            document.getElementById('submitted-banner-text').textContent = '你已經繳交過這次測驗，不能重複繳交。需要修改請找老師按「允許重交」。';
+            submitting = false;
+            updateStudentView();
+          } else {
+            doSubmit();
+          }
+        })
+        .catch(function () { doSubmit(); });
+      return;
+    }
+    submitting = true;
+    doSubmit();
+  }
+
+  function resetAll() {
+    // A live student who already submitted cannot retake from this page;
+    // only the teacher's 「允許重交」 unlocks them (then they rejoin).
+    if (mode === 'student' && alreadySubmitted) {
+      document.getElementById('submitted-banner').classList.remove('hidden');
+      document.getElementById('submitted-banner-text').textContent = '你已經繳交過這次測驗，不能重複繳交。需要修改請找老師按「允許重交」。';
+      return;
+    }
+    answers = {};
+    submitted = false;
+    submitting = false;
+    alreadySubmitted = false;
+    endedAutoSubmit = false;
+    resetTimer();
+    startTimer(); // a fresh attempt starts timing again immediately
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('submitted-banner').classList.add('hidden');
+    document.getElementById('submit-confirm').classList.add('hidden');
+    document.getElementById('submit-btn').disabled = false;
+    document.getElementById('submit-btn-2').disabled = false;
+    renderTabs(); renderPassages();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('google-login-btn').addEventListener('click', function () { googleLogin(); });
+  document.getElementById('google-logout-btn').addEventListener('click', function () { googleLogout(); });
+  document.getElementById('history-btn').addEventListener('click', function () {
+    if (!currentUser) { googleLogin(); return; }
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('history-screen').classList.remove('hidden');
+    document.getElementById('history-detail-card').classList.add('hidden');
+    loadHistory();
+  });
+  document.getElementById('teacher-history-btn').addEventListener('click', function () {
+    if (!currentUser || !isTeacher(currentUser)) { googleLogin(); return; }
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('teacher-history-screen').classList.remove('hidden');
+    document.getElementById('teacher-history-detail-card').classList.add('hidden');
+    loadTeacherHistory();
+  });
+  document.getElementById('teacher-history-back-btn').addEventListener('click', function () {
+    document.getElementById('teacher-history-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+  });
+  document.getElementById('th-detail-back-btn').addEventListener('click', function () {
+    document.getElementById('teacher-history-detail-card').classList.add('hidden');
+  });
+  document.getElementById('th-export-csv-btn').addEventListener('click', function () {
+    exportCSV(thRoomCode, thParticipants, thAnswers);
+  });
+  document.getElementById('submitted-history-btn').addEventListener('click', function () {
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('submit-bar').classList.add('hidden');
+    document.getElementById('history-screen').classList.remove('hidden');
+    document.getElementById('history-detail-card').classList.add('hidden');
+    loadHistory();
+  });
+  document.getElementById('history-back-btn').addEventListener('click', function () {
+    document.getElementById('history-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+  });
+  document.getElementById('history-detail-back-btn').addEventListener('click', function () {
+    document.getElementById('history-detail-card').classList.add('hidden');
+  });
+  document.getElementById('history-wrong-filter-btn').addEventListener('click', function () {
+    historyWrongOnly = !historyWrongOnly;
+    document.getElementById('history-wrong-filter-btn').textContent = '只看錯題：' + (historyWrongOnly ? '開' : '關');
+    renderHistoryDetail();
+  });
+  document.getElementById('export-csv-btn').addEventListener('click', function () { exportCSV(); });
+  document.getElementById('start-btn').addEventListener('click', function () {
+    if (!requireName()) return;
+    mode = 'solo';
+    enterQuiz();
+  });
+  document.getElementById('submit-btn').addEventListener('click', submitAll);
+  document.getElementById('submit-btn-2').addEventListener('click', submitAll);
+  document.getElementById('submit-confirm-yes').addEventListener('click', function () { submitNow(); });
+  document.getElementById('submit-confirm-no').addEventListener('click', function () {
+    document.getElementById('submit-confirm').classList.add('hidden');
+  });
+  document.getElementById('retry-btn').addEventListener('click', resetAll);
+
+  if (!FIREBASE_CONFIGURED) {
+    document.getElementById('fb-config-warning').classList.remove('hidden');
+  }
+
+  // Initialise Firebase on load so a returning Google login is restored
+  // (onAuthStateChanged) and the login / history buttons work immediately.
+  try { initFirebase(); } catch (e) {}
+
+  fetch('quiz.json')
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (json) {
+      data = json;
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      refreshTeacherResumeCard();
+    })
+    .catch(function (e) {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('load-error').classList.remove('hidden');
+    });
+})();
+</script>
+</body>
+</html>
